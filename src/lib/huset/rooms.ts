@@ -61,6 +61,7 @@ export const ROOMS: RoomConfig[] = [
       l("stue_lampe_ved_lenestoler", "Lampe ved lenestolene"),
       l("stue_lampe_i_hylle", "Lampe i hylla"),
       l("stue_ice_cream", "Ice cream"),
+      l("hue_filament_bulb_1", "Filamentpære"),
     ],
     scenePrefix: "stue_stue",
     climate: "climate.varme_stue",
@@ -240,6 +241,8 @@ export const ROOMS: RoomConfig[] = [
       l("snuplassen_snuplassen", "Snuplassen (Hue)"),
       l("skog_sor_skog_sor", "Skog sør (Hue)"),
       l("bedd_vest_bedd_vest", "Bedd vest (Hue)"),
+      l("bedd_nord_bedd_nord", "Bedd nord (Hue)"),
+      l("furulund_furulund", "Furulund (Hue)"),
       l("ute_vv11b_ute_vv11b", "VV11B (Hue)"),
       l("lys_vinter_vest_lys_vinter_vest", "Vinterlys vest (Hue)"),
       l("utendors_julebelysning_utendors_julebelysning", "Julebelysning (Hue)"),
@@ -258,7 +261,7 @@ export const SHARED_COVERS: RoomLight[] = [c("persienne_felles_alle_stue_kjok_sp
 export const OUTDOOR_SCENE_PREFIXES: Record<string, string[]> = {
   taket: ["taket_taket"],
   terrasse: ["terrasse_terrasse"],
-  ute: ["snuplassen_snuplassen", "skog_sor_skog_sor", "bedd_vest_bedd_vest", "ute_vv11b_ute_vv11b"],
+  ute: ["snuplassen_snuplassen", "skog_sor_skog_sor", "bedd_vest_bedd_vest", "bedd_nord_bedd_nord", "furulund_furulund", "ute_vv11b_ute_vv11b"],
 };
 
 export const OUTDOOR_TEMP = "sensor.ute_temperatur";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Backpack, CalendarDays, FileUp, House, ListChecks, NotebookPen, Settings, ShoppingBasket, Sun, Users } from "lucide-react";
+import { Backpack, CalendarDays, FileUp, Gift, House, ListChecks, NotebookPen, Settings, ShoppingBasket, Sun, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { VoiceButton } from "@/components/voice/VoiceButton";
 import { LockGuard } from "@/components/lock/LockGuard";
@@ -14,6 +14,8 @@ const NAV = [
   { href: "/henting", label: "Henting", icon: Backpack },
   { href: "/handleliste", label: "Handle", icon: ShoppingBasket, long: "Handleliste" },
   { href: "/notater", label: "Notater", icon: NotebookPen },
+  // Bare i julen: fjernes igjen etter jul (siden ligger i app/(app)/julegaver).
+  { href: "/julegaver", label: "Gaver", icon: Gift, long: "Julegaver" },
 ];
 
 /** Sekundære sider: nederst i sidemenyen og som ikoner i toppen på telefon. */
@@ -97,7 +99,7 @@ export function AppShell({ children, me }: { children: ReactNode; me: ReactNode 
       </div>
 
       <nav data-bottom-nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-card/95 backdrop-blur md:hidden">
-        <ul className="grid grid-cols-6">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (

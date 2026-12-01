@@ -288,6 +288,32 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["house_groups"]["Insert"]>;
         Relationships: [];
       };
+      gifts: {
+        Row: {
+          id: string;
+          member_id: string | null;
+          recipient_name: string | null;
+          title: string;
+          note: string | null;
+          price: number | null;
+          bought: boolean;
+          bought_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id?: string | null;
+          recipient_name?: string | null;
+          title?: string;
+          note?: string | null;
+          price?: number | null;
+          bought?: boolean;
+          bought_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["gifts"]["Insert"]>;
+        Relationships: [];
+      };
       house_schedule: {
         Row: {
           id: string;

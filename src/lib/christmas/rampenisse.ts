@@ -37,3 +37,16 @@ export function rampenisseTip(now: Date = new Date()): { day: number; text: stri
   if (d.month !== 12 || d.day > 24) return null;
   return { day: d.day, text: RAMPENISSE_TIPS[d.day - 1] };
 }
+
+/** Nedtelling til julaften (24. desember, Oslo-tid): «23 dager til julaften», «I morgen er det julaften!» osv. */
+export function christmasGreeting(now: Date = new Date()): string {
+  const d = DateTime.fromJSDate(now).setZone(TIME_ZONE).startOf("day");
+  const eve = d.set({ month: 12, day: 24 });
+  if (d.month === 12 && d.day < 24) {
+    const days = Math.round(eve.diff(d, "days").days);
+    return days === 1 ? "I morgen er det julaften!" : `${days} dager til julaften`;
+  }
+  if (d.month === 12 && d.day === 24) return "God jul! I dag er det julaften";
+  if (d.month === 12 && d.day < 31) return "God jul!";
+  return "Godt nytt år!";
+}

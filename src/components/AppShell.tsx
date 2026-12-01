@@ -6,6 +6,7 @@ import { Backpack, CalendarDays, FileUp, Gift, House, ListChecks, NotebookPen, S
 import type { ReactNode } from "react";
 import { VoiceButton } from "@/components/voice/VoiceButton";
 import { LockGuard } from "@/components/lock/LockGuard";
+import { PeekingNisse, Snowfall, TreeRow } from "@/components/christmas/Decor";
 
 const NAV = [
   { href: "/i-dag", label: "I dag", icon: Sun },
@@ -44,7 +45,13 @@ export function AppShell({ children, me, christmas = false }: { children: ReactN
   return (
     <div className="flex min-h-dvh flex-1" data-season={christmas ? "jul" : undefined}>
       <LockGuard />
-      <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-1 border-r-2 border-line bg-card-soft px-2 py-3 md:flex lg:w-60 lg:items-stretch lg:p-4">
+      {christmas && (
+        <>
+          <Snowfall />
+          <PeekingNisse />
+        </>
+      )}
+      <aside className="sticky top-0 z-[6] hidden h-dvh w-20 shrink-0 flex-col items-center gap-1 border-r-2 border-line bg-card-soft px-2 py-3 md:flex lg:w-60 lg:items-stretch lg:p-4">
         <div className="jul-only jul-garland -mx-2 -mt-3 mb-1 w-[calc(100%+1rem)] lg:-mx-4 lg:-mt-4 lg:w-[calc(100%+2rem)]" aria-hidden />
         <div className="mb-3 flex flex-col items-center gap-2 lg:flex-row lg:justify-between lg:px-2">
           <span className="font-display text-lg font-bold text-primary-dark lg:text-2xl">
@@ -77,9 +84,11 @@ export function AppShell({ children, me, christmas = false }: { children: ReactN
             </Link>
           );
         })}
+        {christmas && <TreeRow className="mt-3 hidden w-full pb-1 lg:flex" />}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Over snøfallet (z-5), så fnuggene daler bak kortene og aldri over teksten. */}
+      <div className="relative z-[6] flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between bg-background/90 px-4 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
           <VoiceButton variant="top" />
           <span className="flex items-center gap-0.5">

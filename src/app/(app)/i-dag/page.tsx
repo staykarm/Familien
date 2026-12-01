@@ -8,7 +8,8 @@ import { HouseSummaryCard } from "@/components/huset/public";
 import { TodayView } from "@/components/today/TodayView";
 import { RampenisseCard } from "@/components/today/RampenisseCard";
 import { loadChristmasTheme } from "@/actions/theme";
-import { rampenisseTip } from "@/lib/christmas/rampenisse";
+import { christmasGreeting, rampenisseTip } from "@/lib/christmas/rampenisse";
+import { ChristmasBanner } from "@/components/today/ChristmasBanner";
 import { christmasThemeActive } from "@/lib/season";
 import { osloDate, osloToday } from "@/lib/calendar/dates";
 import { loadFamilyUi } from "@/lib/familyUi";
@@ -33,7 +34,8 @@ export default async function TodayPage() {
     loadHouseSummary(),
     loadChristmasTheme(),
   ]);
-  const tip = christmasThemeActive(christmas) ? rampenisseTip() : null;
+  const showChristmas = christmasThemeActive(christmas);
+  const tip = showChristmas ? rampenisseTip() : null;
 
   return (
     <TodayView
@@ -48,7 +50,14 @@ export default async function TodayPage() {
       weather={weather?.forecast ?? null}
       care={care}
       house={house ? <HouseSummaryCard summary={house} /> : null}
-      christmas={tip ? <RampenisseCard day={tip.day} text={tip.text} /> : null}
+      christmas={
+        showChristmas ? (
+          <>
+            <ChristmasBanner text={christmasGreeting()} />
+            {tip && <RampenisseCard day={tip.day} text={tip.text} />}
+          </>
+        ) : null
+      }
     />
   );
 }

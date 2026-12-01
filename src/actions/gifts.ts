@@ -53,6 +53,18 @@ export async function addGift(input: NewGiftInput): Promise<GiftResult> {
   return { ok: true, gift: toGift(data) };
 }
 
+/** Legger til en person uten gaver ennå (lagres som en gave uten navn, så personen huskes). */
+export async function addGiftPerson(name: string): Promise<GiftResult> {
+  await requireFamily();
+  const parsed = z.string().trim().min(1, "Skriv et navn").max(60, "Navnet er for langt").safeParse(name);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const db = await getDb();
+  const { data, error } = await db.from("gifts").insert({ recipient_name: parsed.data, title: "" }).select(COLUMNS).single();
+  if (error || !data) return { ok: false, message: "Kunne ikke lagre personen" };
+  revalidatePath("/julegaver");
+  return { ok: true, gift: toGift(data) };
+}
+
 /** Endrer navn, pris, notat eller «kjøpt». Lagres mens man skriver. */
 export async function updateGift(input: GiftPatchInput): Promise<GiftResult> {
   await requireFamily();

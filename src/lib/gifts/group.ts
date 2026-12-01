@@ -19,7 +19,8 @@ export const recipientKey = (g: Pick<Gift, "memberId" | "recipientName">) =>
 
 /**
  * Én gruppe per mottaker: familiemedlemmene i familiens rekkefølge (også de uten gaver ennå), så andre
- * personer alfabetisk. `extraNames` er personer som er lagt til, men ikke har fått gaver ennå.
+ * personer alfabetisk. `extraNames` er personer som er lagt til, men ikke har fått gaver ennå. Gaver uten navn
+ * (plassholdere for personer uten gaveideer) holder bare på personen og telles ikke.
  */
 export function groupGifts(gifts: Gift[], members: { id: string; name: string }[], extraNames: string[] = []): Recipient[] {
   const groups = new Map<string, Recipient>();
@@ -38,6 +39,8 @@ export function groupGifts(gifts: Gift[], members: { id: string; name: string }[
       r = make(key, null, (g.recipientName ?? "").trim());
       others.set(key, r);
     }
+    // En gave uten navn er bare en «plassholder» som holder på personen (lagt til uten gaveideer ennå).
+    if (!g.title.trim()) continue;
     r.gifts.push(g);
     if (g.bought) r.bought++;
     r.total += g.price ?? 0;

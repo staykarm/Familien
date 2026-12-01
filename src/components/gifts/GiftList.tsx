@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, EyeOff, Plus, Trash2, UserPlus } from "lucide-react";
-import { addGift, deleteGift, restoreGift, updateGift } from "@/actions/gifts";
+import { addGift, addGiftPerson, deleteGift, restoreGift, updateGift } from "@/actions/gifts";
 import { autosaveLabel, useAutosave } from "@/components/useAutosave";
 import { Avatar } from "@/components/ui/Avatar";
 import { useUndo } from "@/components/ui/UndoToast";
@@ -51,7 +51,7 @@ function GiftRow({ gift, onChange, onDelete }: { gift: Gift; onChange: (g: Gift)
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={200}
-        className={`min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold outline-none focus:bg-card-soft ${gift.bought ? "text-ink-light line-through" : "text-ink"}`}
+        className={`min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold outline-none focus:bg-card-soft text-ink`}
       />
       <label className="flex shrink-0 items-center gap-1 text-sm text-ink-light">
         <input
@@ -212,12 +212,16 @@ export function GiftList({ initialGifts, members, hiddenForMe, meName }: { initi
 
         <form
           className="flex items-center gap-2 border-t-2 border-line pt-3"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const name = newPerson.trim();
             if (!name) return;
             setExtra((list) => [...list, name]);
             setNewPerson("");
+            // Lagres, så personen er der også neste gang (som en gave uten navn).
+            const res = await addGiftPerson(name);
+            if (res.ok && res.gift) setGifts((list) => [...list, res.gift!]);
+            else setMessage(res.message ?? "Kunne ikke lagre personen");
           }}
         >
           <span className="grid size-10 shrink-0 place-items-center text-ink-light">

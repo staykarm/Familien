@@ -35,7 +35,7 @@ export function ChristmasThemeSetting({ initial }: { initial: ChristmasTheme }) 
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-ink-light">Diskret julepynt i appen: snøkrystaller i bakgrunnen, en liten lysslynge i menyen og et juletre i stedet for huset i logoen (på telefon og nettbrett). Gjelder alle i familien.</p>
+      <p className="text-sm text-ink-light">Diskret julepynt i appen: julefarger (rødt i stedet for oransje), snøkrystaller i bakgrunnen, en liten lysslynge i menyen og et juletre i stedet for huset i logoen (på telefon og nettbrett). Gjelder alle i familien.</p>
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Juletema">
         {OPTIONS.map((o) => (
           <button

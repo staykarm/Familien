@@ -6,6 +6,10 @@ import { listTasks } from "@/actions/tasks";
 import { getWeather } from "@/actions/weather";
 import { HouseSummaryCard } from "@/components/huset/public";
 import { TodayView } from "@/components/today/TodayView";
+import { RampenisseCard } from "@/components/today/RampenisseCard";
+import { loadChristmasTheme } from "@/actions/theme";
+import { rampenisseTip } from "@/lib/christmas/rampenisse";
+import { christmasThemeActive } from "@/lib/season";
 import { osloDate, osloToday } from "@/lib/calendar/dates";
 import { loadFamilyUi } from "@/lib/familyUi";
 import { loadHouseSummary } from "@/lib/huset/public";
@@ -19,7 +23,7 @@ export default async function TodayPage() {
   const session = await requireFamily();
   const today = osloToday();
   const tomorrow = osloDate(today).plus({ days: 1 }).toISODate()!;
-  const [{ members, categories }, events, tasks, shopping, weather, care, house] = await Promise.all([
+  const [{ members, categories }, events, tasks, shopping, weather, care, house, christmas] = await Promise.all([
     loadFamilyUi(session),
     listEvents({ start: osloDate(today).toUTC().toISO()!, end: osloDate(today).plus({ days: 2 }).toUTC().toISO()! }),
     listTasks(),
@@ -27,7 +31,9 @@ export default async function TodayPage() {
     getWeather().catch(() => null),
     loadCare(),
     loadHouseSummary(),
+    loadChristmasTheme(),
   ]);
+  const tip = christmasThemeActive(christmas) ? rampenisseTip() : null;
 
   return (
     <TodayView
@@ -42,6 +48,7 @@ export default async function TodayPage() {
       weather={weather?.forecast ?? null}
       care={care}
       house={house ? <HouseSummaryCard summary={house} /> : null}
+      christmas={tip ? <RampenisseCard day={tip.day} text={tip.text} /> : null}
     />
   );
 }

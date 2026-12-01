@@ -46,12 +46,20 @@ function GiftRow({ gift, onChange, onDelete }: { gift: Gift; onChange: (g: Gift)
       >
         <Check size={20} strokeWidth={3} aria-hidden />
       </button>
-      <input
+      {/* Tekstfelt som vokser med teksten, så lange gavenavn brytes i stedet for å kuttes. Enter lukker feltet. */}
+      <textarea
         aria-label="Gave"
+        rows={1}
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
         maxLength={200}
-        className={`min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold outline-none focus:bg-card-soft text-ink`}
+        className="field-sizing-content min-h-10 min-w-0 flex-1 resize-none rounded-xl bg-transparent px-2 py-2 font-semibold leading-snug text-ink outline-none wrap-break-word focus:bg-card-soft"
       />
       <label className="flex shrink-0 items-center gap-1 text-sm text-ink-light">
         <input

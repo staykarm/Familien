@@ -35,19 +35,22 @@ function isActive(pathname: string, href: string) {
  * - telefon (< md): kompakt topplinje + bunnmeny
  * - nettbrett på høykant (md–lg): smal ikonmeny til venstre
  * - nettbrett på tvers / PC (≥ lg): full sidemeny med tekst
- * `me` er avataren til den som bruker appen nå (lenker til «Hvem er jeg?»).
+ * `me` er avataren til den som bruker appen nå (lenker til «Hvem er jeg?»). `christmas` slår på juletemaet
+ * (`data-season="jul"`, valget i Innstillinger).
  */
-export function AppShell({ children, me }: { children: ReactNode; me: ReactNode }) {
+export function AppShell({ children, me, christmas = false }: { children: ReactNode; me: ReactNode; christmas?: boolean }) {
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-dvh flex-1">
+    <div className="flex min-h-dvh flex-1" data-season={christmas ? "jul" : undefined}>
       <LockGuard />
       <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-1 border-r-2 border-line bg-card-soft px-2 py-3 md:flex lg:w-60 lg:items-stretch lg:p-4">
+        <div className="jul-only jul-garland -mx-2 -mt-3 mb-1 w-[calc(100%+1rem)] lg:-mx-4 lg:-mt-4 lg:w-[calc(100%+2rem)]" aria-hidden />
         <div className="mb-3 flex flex-col items-center gap-2 lg:flex-row lg:justify-between lg:px-2">
           <span className="font-display text-lg font-bold text-primary-dark lg:text-2xl">
             <span className="lg:hidden" aria-hidden>
-              🏡
+              <span className="not-jul">🏡</span>
+              <span className="jul-only">🎄</span>
             </span>
             <span className="hidden lg:inline">Familien</span>
           </span>
@@ -77,7 +80,7 @@ export function AppShell({ children, me }: { children: ReactNode; me: ReactNode 
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between bg-background/90 px-4 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between bg-background/90 px-4 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
           <VoiceButton variant="top" />
           <span className="flex items-center gap-0.5">
             {EXTRA.map(({ href, label, icon: Icon }) => (
@@ -94,6 +97,7 @@ export function AppShell({ children, me }: { children: ReactNode; me: ReactNode 
             ))}
             <span className="ml-1">{me}</span>
           </span>
+          <div className="jul-only jul-garland -mx-4 mt-1 basis-[calc(100%+2rem)]" aria-hidden />
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 pb-24 pt-1 md:px-5 md:pb-6 md:pt-4 lg:px-6">{children}</main>
       </div>

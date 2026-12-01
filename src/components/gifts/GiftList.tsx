@@ -51,7 +51,7 @@ function GiftRow({ gift, onChange, onDelete }: { gift: Gift; onChange: (g: Gift)
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={200}
-        className={`min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold outline-none focus:bg-card-soft ${gift.bought ? "text-ink-light line-through" : "text-ink"}`}
+        className={`min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 font-semibold outline-none focus:bg-card-soft text-ink`}
       />
       <label className="flex shrink-0 items-center gap-1 text-sm text-ink-light">
         <input

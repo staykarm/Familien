@@ -121,6 +121,7 @@ Arkitektur og faser står i README. Marius godkjenner hver fase før den startes
 - Stilen er lys, varm og barnevennlig. Bruk tokenene i `globals.css` (`bg-card`, `text-ink`, `bg-primary` …) og klassene i `components/ui/styles.ts`.
 - Trykkflater bruker `min-h-12` (ca. 40–45 px), med avrundede former (`rounded-2xl`/`rounded-3xl`).
 - Medlemsfarge og avatar (`components/ui/Avatar.tsx`) brukes konsekvent overalt der en person vises.
+- Juletema (`lib/season.ts`, `settings.christmas_theme`, `ChristmasThemeSetting` i Innstillinger): «Automatisk» (1. desember – 6. januar, Oslo-tid), «På» eller «Av», gjelder hele familien. `(app)/layout` sender `christmas` til `AppShell`, som setter `data-season="jul"`; stilene ligger i `globals.css` (svake snøkrystaller i bakgrunnen, lysslynge `.jul-garland` øverst i menyen/toppen, 🎄 i stedet for 🏡 i logoen, `.jul-only`/`.not-jul`). Ellers er appen som før, så temaet holdes diskret.
 - **Responsivt oppsett:**
   - Grunnstørrelsen settes på `html` i `globals.css`: 13 px på telefon, 14 px fra `sm` og 15 px fra `lg` (strammere oppsett for voksne). Alt i Tailwind er `rem` og skalerer med, så ikke hardkod `px` for tekst.
   - `AppShell` har tre oppsett: bunnmeny + kompakt topplinje (< `md`), smal ikonmeny (`md`–`lg`, iPad på høykant) og full sidemeny (≥ `lg`).

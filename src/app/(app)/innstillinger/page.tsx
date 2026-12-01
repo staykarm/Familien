@@ -15,6 +15,8 @@ import { loadFamilyUi } from "@/lib/familyUi";
 import { pushPublicKey } from "@/lib/push/send";
 import { getLockSettings } from "@/actions/lock";
 import { LockSettings } from "@/components/settings/LockSettings";
+import { ChristmasThemeSetting } from "@/components/settings/ChristmasThemeSetting";
+import { loadChristmasTheme } from "@/actions/theme";
 
 export const metadata = { title: "Innstillinger – Familien" };
 // Første synk med Outlook kjører i bakgrunnen etter at kalenderen er valgt, og kan ta litt tid.
@@ -22,7 +24,7 @@ export const maxDuration = 300;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/innstillinger">) {
   const session = await requireFamily();
-  const [weatherLocation, oda, outlook, params, publicKey, devices, { members }, lock] = await Promise.all([
+  const [weatherLocation, oda, outlook, params, publicKey, devices, { members }, lock, christmas] = await Promise.all([
     getWeatherLocation(),
     odaStatus(),
     getOutlookStatus(),
@@ -31,6 +33,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/innstil
     listPushDevices(),
     loadFamilyUi(session),
     AUTH_ENABLED ? null : getLockSettings(),
+    loadChristmasTheme(),
   ]);
   const outlookReturn = typeof params.outlook === "string" ? params.outlook : null;
 
@@ -65,6 +68,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/innstil
           <LockSettings initial={lock} />
         </section>
       )}
+
+      <section id="juletema" className={`${card} flex flex-col gap-3`}>
+        <h2 className="font-display text-lg font-bold">🎄 Juletema</h2>
+        <ChristmasThemeSetting initial={christmas} />
+      </section>
 
       <section id="varsler" className={`${card} flex flex-col gap-3`}>
         <h2 className="font-display text-lg font-bold">🔔 Varsler</h2>

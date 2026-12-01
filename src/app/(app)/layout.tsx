@@ -4,11 +4,13 @@ import { Avatar } from "@/components/ui/Avatar";
 import { signAvatarUrls } from "@/lib/avatars";
 import { requireFamily } from "@/lib/session";
 import { getDb } from "@/lib/supabase/db";
+import { loadChristmasTheme } from "@/actions/theme";
+import { christmasThemeActive } from "@/lib/season";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireFamily();
   const me = session.activeMember;
-  const urls = me ? await signAvatarUrls(await getDb(), [me.avatar_path]) : {};
+  const [urls, christmas] = await Promise.all([me ? signAvatarUrls(await getDb(), [me.avatar_path]) : Promise.resolve({} as Record<string, string>), loadChristmasTheme()]);
 
   const meLink = (
     <Link href="/hvem-er-jeg" className="flex min-h-11 items-center" aria-label="Bytt person">
@@ -27,5 +29,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     </Link>
   );
 
-  return <AppShell me={meLink}>{children}</AppShell>;
+  return (
+    <AppShell me={meLink} christmas={christmasThemeActive(christmas)}>
+      {children}
+    </AppShell>
+  );
 }

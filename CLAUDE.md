@@ -148,7 +148,8 @@ Arkitektur og faser står i README. Marius godkjenner hver fase før den startes
 - PR-beskrivelsen følger `.github/pull_request_template.md`, med SQL-blokker som må kjøres før merge.
 - **SQL skal alltid også gis ferdig til innliming i svaret i chatten** (én samlet blokk Marius kan lime rett inn i Supabase SQL Editor), ikke bare stå i PR-en.
 - GitHub Actions (`.github/workflows/ci.yml`) kjører lint, typesjekk, tester og bygg på hver PR.
-- Vercel lager en testversjon (Preview) per PR. Marius tester den og merger.
+- Vercel lager en testversjon (Preview) per PR. Marius kan teste den der.
+- **Claude kan merge selv når CI er grønn** (alle sjekkene i GitHub Actions på siste commit), med vanlig merge (ikke squash/rebase), via `gh api -X PUT repos/staykarm/Familien/pulls/<n>/merge`. Krever PR-en SQL, må den være kjørt i Supabase før merge; har ikke Claude tilgang til databasen, venter merge til Marius har kjørt den. Si alltid fra i chatten når en PR er merget. Etter merge startes grenen på nytt fra `main`.
 - Migrasjoner kjøres i Supabase **før** merge. Skriv dem bakoverkompatible (nye tabeller/kolonner), slik at koden som allerede er i produksjon tåler dem.
 
 ## Før commit

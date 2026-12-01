@@ -15,6 +15,11 @@ describe("groupGifts", () => {
     const r = groupGifts([g({ recipientName: "Farmor" }), g({ recipientName: "farmor " })], members);
     expect(r.filter((x) => !x.memberId)).toHaveLength(1);
   });
+  it("en gave uten navn holder bare på personen", () => {
+    const r = groupGifts([g({ recipientName: "Håkon", title: "" })], members);
+    expect(r.at(-1)).toMatchObject({ name: "Håkon", gifts: [] });
+    expect(giftTotals(r).count).toBe(0);
+  });
   it("summerer antall og kroner", () => {
     const r = groupGifts([g({ memberId: "olav", price: 500, bought: true }), g({ memberId: "olav", price: 300 }), g({ memberId: "olav" })], members);
     expect(r[0]).toMatchObject({ bought: 1, total: 800, boughtTotal: 500 });

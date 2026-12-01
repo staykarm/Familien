@@ -38,6 +38,8 @@ interface Props {
   care?: CareData;
   /** Kortet «Huset nå» (fra Huset), eller ingenting. */
   house?: ReactNode;
+  /** Dagens rampenisse-tips i julen (eller ingenting). */
+  christmas?: ReactNode;
 }
 
 export function TodayView({
@@ -52,6 +54,7 @@ export function TodayView({
   weather,
   care = { entries: [] },
   house,
+  christmas,
 }: Props) {
   const [tasks, setTasks] = useState(initialTasks);
   const [toast, setToast] = useState<string | null>(null);
@@ -135,6 +138,8 @@ export function TodayView({
             )}
           </section>
         )}
+
+        {christmas}
 
         <DaySection
           label="I dag"

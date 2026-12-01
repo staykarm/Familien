@@ -556,8 +556,8 @@ body {
 
 /*
  * Juletema (valget i Innstillinger, `data-season="jul"` på AppShell, se lib/season.ts): diskret.
- * Svake snøkrystaller i bakgrunnen, en liten lysslynge øverst i menyen, og 🎄 i stedet for 🏡 i logoen.
- * Fargene og alt annet er som ellers. Elementer med `jul-only` vises bare i julen, `not-jul` bare ellers.
+ * Julefarger (rød i stedet for oransje, svakt grønn meny), svake snøkrystaller i bakgrunnen, en liten
+ * lysslynge øverst i menyen, og 🎄 i stedet for 🏡 i logoen. Ellers er alt som før. Elementer med `jul-only` vises bare i julen, `not-jul` bare ellers.
  */
 :root {
   --color-holly: #3f7d5c;
@@ -571,7 +571,17 @@ body {
 [data-season="jul"] .jul-only {
   display: revert !important;
 }
+/* Julefarger: tyttebærrød i stedet for oransje, en svak granfarget meny og snøhvit bakgrunn. Samme lyse stil. */
 [data-season="jul"] {
+  --background: #fbf8f2;
+  --color-card-soft: #eef4ef;
+  --color-line: #e3e6dc;
+  --color-primary: #c8463d;
+  --color-primary-dark: #a5332c;
+  --color-primary-soft: #f8deda;
+  --color-sun: #f6e6bd;
+  --color-mint: #d7ecdc;
+  background-color: var(--background);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23b9c8de' stroke-linecap='round'%3E%3Cg transform='translate(40 46)' stroke-width='1.6' opacity='.55'%3E%3Cpath d='M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-2.5-6.5 0-4 2.5-6.5M-2.5 6.5 0 4 2.5 6.5'/%3E%3C/g%3E%3Cg transform='translate(160 30) rotate(15)' stroke-width='1.2' opacity='.4'%3E%3Cpath d='M0-6V6M-5.2-3 5.2 3M-5.2 3 5.2-3'/%3E%3C/g%3E%3Cg transform='translate(120 140) rotate(30)' stroke-width='1.8' opacity='.45'%3E%3Cpath d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5M-3-8 0-5 3-8M-3 8 0 5 3 8'/%3E%3C/g%3E%3Cg transform='translate(30 175)' stroke-width='1.2' opacity='.35'%3E%3Cpath d='M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5'/%3E%3C/g%3E%3Cg transform='translate(195 190) rotate(10)' stroke-width='1.4' opacity='.4'%3E%3Cpath d='M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-size: 220px 220px;
   background-attachment: fixed;

@@ -484,6 +484,30 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["oda_connection"]["Insert"]>;
         Relationships: [];
       };
+      oda_mcp_connection: {
+        Row: {
+          id: number;
+          client_id: string;
+          redirect_uri: string;
+          access_token_encrypted: string | null;
+          refresh_token_encrypted: string | null;
+          expires_at: string | null;
+          connected_at: string | null;
+          last_used_at: string | null;
+        };
+        Insert: {
+          id?: number;
+          client_id: string;
+          redirect_uri: string;
+          access_token_encrypted?: string | null;
+          refresh_token_encrypted?: string | null;
+          expires_at?: string | null;
+          connected_at?: string | null;
+          last_used_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["oda_mcp_connection"]["Insert"]>;
+        Relationships: [];
+      };
       outlook_connection: {
         Row: {
           id: number;

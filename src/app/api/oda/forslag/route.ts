@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AgentError, proposeOdaCart, type WantedItem } from "@/lib/oda/agent";
-import { OdaError } from "@/lib/oda/client";
+import { OdaError } from "@/lib/oda/types";
 import { withOda } from "@/lib/oda/session";
 import { requireFamily } from "@/lib/session";
 import { getDb } from "@/lib/supabase/db";

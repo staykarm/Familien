@@ -36,6 +36,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/innstil
     loadChristmasTheme(),
   ]);
   const outlookReturn = typeof params.outlook === "string" ? params.outlook : null;
+  const odaReturn = typeof params.oda === "string" ? params.oda : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -91,7 +92,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/innstil
 
       <section id="oda" className={`${card} flex flex-col gap-3`}>
         <h2 className="font-display text-lg font-bold">🛒 Oda</h2>
-        <OdaSettings initial={oda} />
+        <OdaSettings initial={oda} returnStatus={odaReturn} />
       </section>
 
       <section id="outlook" className={`${card} flex flex-col gap-3`}>

@@ -1,111 +1,180 @@
 import "server-only";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { OdaClient, OdaError } from "./client";
+import { OdaMcpClient } from "./mcp";
+import {
+  authorizeUrl,
+  callbackUrl,
+  createState,
+  exchangeCode,
+  pkcePair,
+  readState,
+  refreshTokens,
+  registerClient,
+  revokeToken,
+  type OdaTokens,
+} from "./oauth";
+import { OdaError, type OdaApi } from "./types";
 
 export const NOT_CONNECTED = "Oda er ikke koblet til. Koble til under Innstillinger.";
-const EXPIRED = "Oda-innloggingen har gått ut. Koble til på nytt under Innstillinger.";
+const EXPIRED = "Oda-innloggingen har gått ut. Koble til Oda på nytt under Innstillinger.";
+// Fornyer litt før tokenet går ut, så et kall ikke rekker å feile underveis.
+const REFRESH_MARGIN_MS = 2 * 60_000;
 
-interface StoredSession {
-  client: OdaClient | null;
-  email: string;
-  password: string | null;
+interface Row {
+  client_id: string;
+  redirect_uri: string;
+  access_token_encrypted: string | null;
+  refresh_token_encrypted: string | null;
+  expires_at: string | null;
+  connected_at: string | null;
+  last_used_at: string | null;
 }
 
-async function loadSession(): Promise<StoredSession | null> {
+async function loadRow(): Promise<Row | null> {
   const db = createAdminClient();
   const { data } = await db
-    .from("oda_connection")
-    .select("email, cookies_encrypted, password_encrypted")
+    .from("oda_mcp_connection")
+    .select("client_id, redirect_uri, access_token_encrypted, refresh_token_encrypted, expires_at, connected_at, last_used_at")
     .eq("id", 1)
     .maybeSingle();
-  if (!data) return null;
-  let client: OdaClient | null = null;
-  let password: string | null = null;
-  try {
-    client = new OdaClient(JSON.parse(decryptSecret(data.cookies_encrypted)));
-  } catch {
-    // Uleselig økt (f.eks. byttet nøkkel) – vi kan fortsatt logge inn på nytt hvis passordet er husket.
-  }
-  try {
-    password = data.password_encrypted ? decryptSecret(data.password_encrypted) : null;
-  } catch {
-    password = null;
-  }
-  return { client, email: data.email, password };
+  return data;
 }
 
-/**
- * Lagrer (oppdaterte) cookies kryptert. Kalles etter hver bruk, siden Oda fornyer økten underveis.
- * `password`: en streng husker passordet (kryptert), `null` glemmer det, `undefined` lar det være som det er.
- */
-export async function saveOdaSession(client: OdaClient, email: string, password?: string | null): Promise<void> {
+async function saveTokens(tokens: OdaTokens, extra: { connected_at?: string } = {}): Promise<void> {
   const db = createAdminClient();
-  await db.from("oda_connection").upsert({
-    id: 1,
-    email,
-    cookies_encrypted: encryptSecret(JSON.stringify(client.jar)),
-    ...(password === undefined ? {} : { password_encrypted: password ? encryptSecret(password) : null }),
-    last_used_at: new Date().toISOString(),
-  });
+  await db
+    .from("oda_mcp_connection")
+    .update({
+      access_token_encrypted: encryptSecret(tokens.accessToken),
+      refresh_token_encrypted: tokens.refreshToken ? encryptSecret(tokens.refreshToken) : null,
+      expires_at: tokens.expiresAt,
+      last_used_at: new Date().toISOString(),
+      ...extra,
+    })
+    .eq("id", 1);
 }
 
-export async function deleteOdaSession(): Promise<void> {
+async function clearTokens(): Promise<void> {
   const db = createAdminClient();
-  await db.from("oda_connection").delete().eq("id", 1);
+  await db
+    .from("oda_mcp_connection")
+    .update({ access_token_encrypted: null, refresh_token_encrypted: null, expires_at: null, connected_at: null })
+    .eq("id", 1);
 }
+
+const decrypt = (s: string | null): string | null => {
+  if (!s) return null;
+  try {
+    return decryptSecret(s);
+  } catch {
+    return null;
+  }
+};
 
 export interface OdaStatus {
   connected: boolean;
-  email: string | null;
-  rememberPassword: boolean;
+  connectedAt: string | null;
   lastUsedAt: string | null;
 }
 
 export async function odaStatus(): Promise<OdaStatus> {
-  const db = createAdminClient();
-  const { data } = await db.from("oda_connection").select("email, password_encrypted, last_used_at").eq("id", 1).maybeSingle();
+  const row = await loadRow();
   return {
-    connected: !!data,
-    email: data?.email ?? null,
-    rememberPassword: !!data?.password_encrypted,
-    lastUsedAt: data?.last_used_at ?? null,
+    connected: !!row?.access_token_encrypted,
+    connectedAt: row?.connected_at ?? null,
+    lastUsedAt: row?.last_used_at ?? null,
   };
 }
 
 /**
- * Kjører `fn` med den lagrede Oda-økten. Sjekker først at økten fortsatt er innlogget (Oda gir ellers
- * en tom gjestekurv i stillhet). Har økten gått ut og passordet er husket, logger vi inn på nytt av oss selv.
- * Feiler `fn` med en innloggingsfeil, prøves den én gang til etter ny innlogging.
+ * Starter innloggingen hos Oda og gir adressen brukeren skal sendes til. Klienten registreres hos Oda
+ * første gang (og på nytt bare hvis tilbakeadressen er endret).
  */
-export async function withOda<T>(fn: (client: OdaClient) => Promise<T>): Promise<T> {
-  const stored = await loadSession();
-  if (!stored) throw new OdaError(NOT_CONNECTED, "auth");
+export async function startOdaLogin(origin: string): Promise<string> {
+  const redirectUri = callbackUrl(origin);
+  let row = await loadRow();
+  if (!row || row.redirect_uri !== redirectUri) {
+    const clientId = await registerClient(redirectUri);
+    const db = createAdminClient();
+    await db.from("oda_mcp_connection").upsert({ id: 1, client_id: clientId, redirect_uri: redirectUri });
+    row = { ...(row ?? ({} as Row)), client_id: clientId, redirect_uri: redirectUri };
+  }
+  const { verifier, challenge } = pkcePair();
+  return authorizeUrl({ clientId: row.client_id, redirectUri, state: createState(verifier), challenge });
+}
 
-  const relogin = async () => {
-    if (!stored.password) throw new OdaError(EXPIRED, "auth");
-    const fresh = new OdaClient();
-    await fresh.login(stored.email, stored.password).catch((e) => {
-      // Passordet er endret hos Oda: glem det, så vi ikke prøver igjen og igjen.
-      if (e instanceof OdaError && e.kind === "auth") {
-        void saveOdaSession(fresh, stored.email, null);
-        throw new OdaError("Oda godtok ikke det lagrede passordet. Koble til på nytt under Innstillinger.", "auth");
-      }
-      throw e;
-    });
-    return fresh;
+/** Fullfører innloggingen med koden Oda sendte tilbake. */
+export async function finishOdaLogin(code: string, state: string | null): Promise<void> {
+  const verifier = readState(state);
+  if (!verifier) throw new OdaError("Innloggingen tok for lang tid eller var ugyldig. Prøv igjen.", "auth");
+  const row = await loadRow();
+  if (!row) throw new OdaError("Start innloggingen på nytt fra Innstillinger.", "auth");
+  const tokens = await exchangeCode({ clientId: row.client_id, redirectUri: row.redirect_uri, code, verifier });
+  await saveTokens(tokens, { connected_at: new Date().toISOString() });
+  // Den gamle koblingen (e-post, økt og ev. passord) skal ikke ligge igjen.
+  const db = createAdminClient();
+  await db.from("oda_connection").delete().eq("id", 1);
+}
+
+/** Kobler fra: trekker tilbake tilgangen hos Oda og sletter tokenene. */
+export async function disconnectOdaSession(): Promise<void> {
+  const row = await loadRow();
+  if (!row) return;
+  const token = decrypt(row.refresh_token_encrypted) ?? decrypt(row.access_token_encrypted);
+  if (token) await revokeToken({ clientId: row.client_id, token });
+  await clearTokens();
+}
+
+async function refresh(row: Row): Promise<string> {
+  const refreshToken = decrypt(row.refresh_token_encrypted);
+  if (!refreshToken) {
+    await clearTokens();
+    throw new OdaError(EXPIRED, "auth");
+  }
+  try {
+    const tokens = await refreshTokens({ clientId: row.client_id, refreshToken });
+    await saveTokens(tokens);
+    return tokens.accessToken;
+  } catch (e) {
+    if (!(e instanceof OdaError && e.kind === "auth")) throw e;
+    // Et annet kall kan ha fornyet samtidig (refresh-tokenet byttes ved hver fornyelse). Bruk i så fall det nye.
+    const latest = await loadRow();
+    if (latest && latest.refresh_token_encrypted !== row.refresh_token_encrypted) {
+      const access = decrypt(latest.access_token_encrypted);
+      if (access) return access;
+    }
+    await clearTokens();
+    throw new OdaError(EXPIRED, "auth");
+  }
+}
+
+/**
+ * Kjører `fn` mot Odas MCP-server med familiens token. Tokenet fornyes når det snart går ut, og ett kall som
+ * feiler med utløpt innlogging prøves én gang til med fornyet token.
+ */
+export async function withOda<T>(fn: (oda: OdaApi) => Promise<T>): Promise<T> {
+  const row = await loadRow();
+  let access = decrypt(row?.access_token_encrypted ?? null);
+  if (!row || !access) throw new OdaError(NOT_CONNECTED, "auth");
+
+  const expiresAt = row.expires_at ? Date.parse(row.expires_at) : null;
+  if (expiresAt !== null && expiresAt - REFRESH_MARGIN_MS < Date.now()) access = await refresh(row);
+
+  const markUsed = async () => {
+    const db = createAdminClient();
+    await db.from("oda_mcp_connection").update({ last_used_at: new Date().toISOString() }).eq("id", 1);
   };
 
-  let client = stored.client && (await stored.client.isLoggedIn()) !== false ? stored.client : await relogin();
   try {
-    const result = await fn(client);
-    await saveOdaSession(client, stored.email);
+    const result = await fn(new OdaMcpClient(access));
+    await markUsed();
     return result;
   } catch (e) {
-    if (!(e instanceof OdaError && e.kind === "auth") || !stored.password) throw e;
-    client = await relogin();
-    const result = await fn(client);
-    await saveOdaSession(client, stored.email);
+    if (!(e instanceof OdaError && e.kind === "auth")) throw e;
+    const fresh = await refresh((await loadRow()) ?? row);
+    const result = await fn(new OdaMcpClient(fresh));
+    await markUsed();
     return result;
   }
 }

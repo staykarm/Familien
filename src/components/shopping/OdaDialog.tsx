@@ -8,7 +8,7 @@ import { addToOdaCart, getOdaStatus } from "@/actions/oda";
 import { Sheet } from "@/components/ui/Sheet";
 import { buttonGhost, buttonPrimary, buttonSecondary } from "@/components/ui/styles";
 import type { OdaProposal, ProposalLine } from "@/lib/oda/agent";
-import type { OdaProduct } from "@/lib/oda/parse";
+import type { OdaProduct } from "@/lib/oda/types";
 import type { ShoppingTemplate } from "@/lib/shopping/types";
 
 type Step = "loading" | "login" | "choose" | "working" | "review" | "done";
@@ -31,7 +31,7 @@ const kr = (n: number) => n.toLocaleString("nb-NO", { minimumFractionDigits: 2, 
 
 export function OdaDialog({ openCount, templates, initialTemplateId, onClose, onDone }: Props) {
   const [step, setStep] = useState<Step>("loading");
-  const [connectedAs, setConnectedAs] = useState<string | null>(null);
+  const [cartUrl, setCartUrl] = useState<string | null>(null);
   const [lines, setLines] = useState<ReviewLine[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [fromList, setFromList] = useState(true);
@@ -42,7 +42,6 @@ export function OdaDialog({ openCount, templates, initialTemplateId, onClose, on
 
   useEffect(() => {
     void getOdaStatus().then((s) => {
-      setConnectedAs(s.email);
       if (!s.connected) setStep("login");
       else if (initialTemplateId) void propose({ source: "template", templateId: initialTemplateId });
       else setStep("choose");
@@ -102,6 +101,7 @@ export function OdaDialog({ openCount, templates, initialTemplateId, onClose, on
       });
       if (res.ok) {
         setResult(res.message ?? "Lagt i handlekurven");
+        setCartUrl(res.cartUrl ?? null);
         setStep("done");
         onDone();
       } else {
@@ -148,7 +148,7 @@ export function OdaDialog({ openCount, templates, initialTemplateId, onClose, on
   } else if (step === "done") {
     footer = (
       <>
-        <a href="https://oda.com/no/cart/" target="_blank" rel="noreferrer" className={buttonPrimary}>
+        <a href={cartUrl ?? "https://oda.com/no/cart/"} target="_blank" rel="noreferrer" className={buttonPrimary}>
           <ExternalLink size={18} aria-hidden /> Åpne Oda
         </a>
         <button type="button" className={`${buttonSecondary} ml-auto`} onClick={onClose}>
@@ -195,7 +195,6 @@ export function OdaDialog({ openCount, templates, initialTemplateId, onClose, on
               {t.icon} {t.name} ({t.items.length} varer)
             </button>
           ))}
-          {connectedAs && <p className="text-sm text-ink-light">Koblet til Oda som {connectedAs}.</p>}
         </>
       )}
 

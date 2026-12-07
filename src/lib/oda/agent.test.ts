@@ -25,16 +25,18 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 import { proposeOdaCart } from "./agent";
-import type { OdaClient } from "./client";
-import type { OdaProduct } from "./parse";
+import type { OdaApi, OdaProduct } from "./types";
 
 const p = (id: number, name: string): OdaProduct => ({ id, name, extra: "", brand: null, price: 20, unitPrice: null, available: true, imageUrl: null });
 
-function fakeOda(): OdaClient {
+const find = (q: string) => (q === "Melk" ? [p(1, "Helmelk")] : q === "lettmelk" ? [p(2, "Lettmelk")] : q === "Brød" ? [p(3, "Grovbrød"), p(4, "Loff")] : []);
+
+function fakeOda(): OdaApi {
   return {
-    search: vi.fn(async (q: string) => (q === "Melk" ? [p(1, "Helmelk")] : q === "lettmelk" ? [p(2, "Lettmelk")] : q === "Brød" ? [p(3, "Grovbrød"), p(4, "Loff")] : [])),
+    search: vi.fn(async (q: string) => find(q)),
+    searchMany: vi.fn(async (qs: string[]) => qs.map(find)),
     frequentProducts: vi.fn(async () => [{ id: 2, name: "Lettmelk", timesBought: 5 }]),
-  } as unknown as OdaClient;
+  } as unknown as OdaApi;
 }
 
 describe("proposeOdaCart", () => {

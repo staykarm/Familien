@@ -3,8 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { serverEnv } from "@/lib/env";
-import type { OdaClient } from "./client";
-import type { OdaProduct } from "./parse";
+import type { OdaApi, OdaProduct } from "./types";
 
 const DEFAULT_MODEL = "claude-opus-5-5";
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-sonnet-5-5"]);
@@ -44,21 +43,6 @@ const proposalSchema = z.object({
   note: z.string().nullable().describe("Valgfri kort beskjed til familien på norsk"),
 });
 
-/** Kjører med begrenset samtidighet, så vi ikke hamrer Oda med alle søk på én gang. */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i]);
-      }
-    })
-  );
-  return out;
-}
-
 function describeProduct(p: OdaProduct): string {
   return `#${p.id} ${p.name}${p.extra ? ` (${p.extra})` : ""} – ${p.price ?? "?"} kr${p.available ? "" : " – UTSOLGT"}`;
 }
@@ -68,22 +52,21 @@ function describeProduct(p: OdaProduct): string {
  * hva familien pleier å kjøpe, kan søke selv, og leverer et forslag via `submit_cart_proposal`.
  * Den legger ALDRI noe i handlekurven – det skjer først når familien har godkjent forslaget.
  */
-export async function proposeOdaCart(oda: OdaClient, items: WantedItem[]): Promise<OdaProposal> {
+export async function proposeOdaCart(oda: OdaApi, items: WantedItem[]): Promise<OdaProposal> {
   if (items.length === 0) throw new AgentError("Det er ingen varer å finne.");
 
   const seen = new Map<number, OdaProduct>();
   const remember = (list: OdaProduct[]) => list.forEach((p) => seen.set(p.id, p));
 
   const [candidates, frequent] = await Promise.all([
-    mapLimit(items, 4, async (it) => {
-      try {
-        const found = await oda.search(it.name, 6);
-        remember(found);
+    // Oda tar opptil 10 søk per kall, så hele listen søkes med få kall.
+    oda.searchMany(items.map((it) => it.name), 6).then(
+      (found) => {
+        found.forEach(remember);
         return found;
-      } catch {
-        return [] as OdaProduct[];
-      }
-    }),
+      },
+      () => items.map(() => [] as OdaProduct[])
+    ),
     oda.frequentProducts().catch(() => []),
   ]);
 

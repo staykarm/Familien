@@ -87,7 +87,7 @@ Sjekker: `npm run lint`, `npm run typecheck`, `npm test` og `npm run build`.
 ### 4. Øvrig
 - `MET_CONTACT_EMAIL` (fase 5, valgfri): legges til i User-Agent mot api.met.no. Uten den brukes GitHub-lenken som kontaktinfo.
 - `ANTHROPIC_API_KEY` (fase 7 og 8): fra [console.anthropic.com](https://console.anthropic.com).
-- `TOKEN_ENCRYPTION_KEY` (fase 3 og 8): `openssl rand -base64 32`. Krypterer Oda-innloggingen og Outlook-tokenet, og signerer opplåsingen av appen (låsen med kode).
+- `TOKEN_ENCRYPTION_KEY` (fase 3 og 8): `openssl rand -base64 32`. Krypterer Oda- og Outlook-tokenene, og signerer opplåsingen av appen (låsen med kode).
 
 ## Innlogging og tilgang
 ### Lås med felles kode og Face ID
@@ -144,7 +144,7 @@ Koden ligger i `src/lib/outlook/`. Synken går begge veier mot én delt kalender
 - Synkloggen (`sync_log`) vises under Innstillinger.
 
 ### Oda (fase 8)
-Oda har ikke noe hostet MCP-endepunkt, så appen har en egen Oda-klient på serveren (`src/lib/oda/`) og en Claude-agent som velger varer. Se «Oda» under.
+Appen bruker Odas offisielle MCP-server (`https://oda.com/mcp`) med Odas egen innlogging (OAuth). Se «Oda» under.
 
 ## Værvarsel
 - Data fra MET Norway sitt Locationforecast 2.0 (`compact`), samme kilde som Yr. Serveren henter varselet og bufrer det i `weather_cache` etter `Expires`/`Last-Modified`. Nettleseren spør aldri MET direkte.
@@ -177,12 +177,14 @@ Oda har ikke noe hostet MCP-endepunkt, så appen har en egen Oda-klient på serv
 
 ## Oda
 - På **Handleliste** finnes «Send til Oda» (hele den åpne listen), og hver fast liste har «Til Oda».
-- Oda kobles til én gang under **Innstillinger → Oda** med e-post og passord. Innloggingen deles av hele familien, og lagres AES-256-GCM-kryptert med `TOKEN_ENCRYPTION_KEY` i tabellen `oda_connection`, som ikke har RLS-policyer (kun service role). «Koble fra» sletter den.
-- **Husk passordet** (valgfritt, på som standard): passordet lagres også kryptert. Før hver bruk sjekker appen at økten fortsatt er innlogget (Oda gir ellers en tom gjestekurv uten feil). Er den utløpt, logger appen inn på nytt av seg selv. Godtar ikke Oda passordet lenger, glemmes det, og man må koble til på nytt. Uten husket passord må man koble til på nytt når Oda logger appen ut.
+- Appen snakker med **Odas offisielle MCP-server** (`https://oda.com/mcp`, `src/lib/oda/mcp.ts`), som en vanlig MCP-klient over HTTP. Den bruker verktøyene `product_search` (opptil 10 søk per kall), `get_orders` (kjøpshistorikk), `manipulate_cart` og `get_cart`. Verktøyene og skjemaene står i `https://oda.com/mcp/manifest/`. Bestilling og betaling finnes ikke i MCP.
+- **Koble til** én gang under **Innstillinger → Oda**. «Koble til Oda» sender deg til oda.com, der du logger inn og godkjenner. Appen ser aldri passordet (Odas vilkår forbyr å lagre passord eller økter). Innloggingen bruker OAuth 2.1 med PKCE (`src/lib/oda/oauth.ts`): appen registrerer seg selv som klient hos Oda første gang («Familien», offentlig klient), og tilbakeadressen er hovedadressen (`NEXT_PUBLIC_SITE_URL` + `/api/oda/callback`), så Oda bare ser én klient også når man kobler til fra en testversjon. PKCE-nøkkelen ligger kryptert i `state`, så det trengs ingen informasjonskapsel.
+- Tokenene lagres AES-256-GCM-kryptert med `TOKEN_ENCRYPTION_KEY` i `oda_mcp_connection` (ingen RLS-policyer, kun service role). Tokenet fornyes av seg selv før det går ut, og refresh-tokenet byttes ved hver fornyelse (`withOda` i `src/lib/oda/session.ts`). Avviser Oda fornyelsen, slettes tokenene, og man må koble til på nytt. «Koble fra» trekker tilbake tilgangen hos Oda. Tilgangen kan også fjernes hos Oda under Personvern og sikkerhet.
 - `/api/oda/forslag` søker opp hver vare hos Oda og henter kjøpshistorikken. Deretter velger en Claude-agent (`src/lib/oda/agent.ts`) én vare per linje. Den foretrekker varer familien har kjøpt før, og kan søke selv med bedre søkeord. Agenten legger **aldri** noe i kurven, og bare produkt-id-er som faktisk kom fra Oda godtas.
-- Forslaget vises for godkjenning: man kan endre antall, velge alternativ eller fjerne linjer. Først ved «Legg i handlekurven» legges varene i Oda-kurven. **Ingenting bestilles.** Man fullfører kjøpet selv i Oda-appen eller på oda.com. Varene kan hukes av på handlelisten samtidig.
-- **Risiko:** Oda har ikke noe offentlig API. Klienten bruker de samme kallene som nettsiden, og kan slutte å virke hvis Oda endrer noe. Da får man en feilmelding, og handlelisten fungerer som før.
-- Krever `ANTHROPIC_API_KEY` og `TOKEN_ENCRYPTION_KEY` i Vercel, og migrasjonene `0011_oda.sql` og `0012_oda_password.sql`.
+- Forslaget vises for godkjenning: man kan endre antall, velge alternativ eller fjerne linjer. Først ved «Legg i handlekurven» legges varene i Oda-kurven. **Ingenting bestilles.** «Åpne Oda» går til handlekurven (lenken Oda gir), der man ser over og betaler. Varene kan hukes av på handlelisten samtidig.
+- Familien virker med Oda, men er ikke laget av Oda (står i Innstillinger, som vilkårene krever).
+- Den gamle koblingen med e-post og passord (`oda_connection`) brukes ikke lenger. Raden slettes når Oda kobles til på nytt.
+- Krever `ANTHROPIC_API_KEY`, `TOKEN_ENCRYPTION_KEY` og `NEXT_PUBLIC_SITE_URL` i Vercel, og migrasjonen `0028_oda_mcp.sql`.
 
 ## Pushvarsler
 Varsler på mobil, nettbrett og PC, også når appen er lukket (Web Push).

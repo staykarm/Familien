@@ -6,6 +6,7 @@ import mammoth from "mammoth";
 import { SPOKEN_PREFIX } from "./types";
 import { learningPrompt } from "./learning";
 import { serverEnv } from "@/lib/env";
+import { sniffImageType } from "@/lib/files/names";
 import { TIME_ZONE } from "@/lib/time";
 import { buildExtractionSchema } from "./schema";
 
@@ -82,11 +83,17 @@ async function fileContent(data: Buffer, mime: string, filename: string): Promis
   if (PDF_TYPES.includes(mime)) {
     return [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: data.toString("base64") } }];
   }
-  if (IMAGE_TYPES.includes(mime)) {
+  // Typen leses fra selve filen, siden navn og oppgitt type kan være feil (Claude avviser da bildet).
+  const imageType = sniffImageType(data);
+  if (imageType || IMAGE_TYPES.includes(mime)) {
     return [
       {
         type: "image",
-        source: { type: "base64", media_type: mime as "image/jpeg" | "image/png" | "image/gif" | "image/webp", data: data.toString("base64") },
+        source: {
+          type: "base64",
+          media_type: imageType ?? (mime as "image/jpeg" | "image/png" | "image/gif" | "image/webp"),
+          data: data.toString("base64"),
+        },
       },
     ];
   }

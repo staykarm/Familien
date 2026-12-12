@@ -13,3 +13,12 @@ export const saveNoteSchema = z.object({
   version: z.number().int().min(1),
   content: noteDocSchema,
 });
+
+/** Linjene som sendes til Claude for sortering etter kategori. */
+export const sortNoteLinesSchema = z.object({
+  title: z.string().max(300).nullable(),
+  lines: z
+    .array(z.string().max(1000))
+    .min(2, "Notatet må ha minst to linjer for å sorteres")
+    .max(400, "Notatet har for mange linjer til å sorteres (maks 400)"),
+});

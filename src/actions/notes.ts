@@ -7,7 +7,9 @@ import type { NoteFull, NoteSummary } from "@/lib/notes/types";
 import { broadcastChange, NOTES_TOPIC } from "@/lib/realtime";
 import { requireFamily } from "@/lib/session";
 import { getDb } from "@/lib/supabase/db";
-import { saveNoteSchema } from "@/lib/validation/note";
+import { NoteSortError, categorizeNoteLines } from "@/lib/ai/noteCategories";
+import type { LineGroup } from "@/lib/notes/sortLines";
+import { saveNoteSchema, sortNoteLinesSchema } from "@/lib/validation/note";
 
 const TRASH_DAYS = 30;
 
@@ -153,4 +155,22 @@ export async function deleteNoteForever(id: string): Promise<NoteResult> {
   if (error) return { ok: false, message: "Kunne ikke slette notatet" };
   await broadcastChange(NOTES_TOPIC, { id });
   return { ok: true, message: "Slettet for godt" };
+}
+
+/**
+ * Ber Claude om kategorier for linjene i et notat. Gir bare gruppene (linjenumre); editoren setter notatet sammen
+ * igjen og lagrer det som en vanlig endring, så «Angre» virker.
+ */
+export async function sortNoteLines(input: z.input<typeof sortNoteLinesSchema>): Promise<{ ok: boolean; message?: string; groups?: LineGroup[] }> {
+  await requireFamily();
+  const parsed = sortNoteLinesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  try {
+    const groups = await categorizeNoteLines(parsed.data.title, parsed.data.lines);
+    return { ok: true, groups };
+  } catch (e) {
+    if (e instanceof NoteSortError) return { ok: false, message: e.message };
+    console.error("Sortering av notat feilet", e);
+    return { ok: false, message: "Noe gikk galt under sorteringen. Prøv igjen." };
+  }
 }

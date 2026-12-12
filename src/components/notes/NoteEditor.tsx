@@ -6,11 +6,12 @@ import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import { Placeholder } from "@tiptap/extensions";
-import { Bold, CheckSquare, Heading, Italic, List, ListOrdered, Redo2, Undo2 } from "lucide-react";
-import { saveNote } from "@/actions/notes";
+import { Bold, CheckSquare, Heading, Italic, List, ListOrdered, Loader2, Redo2, Shapes, Undo2 } from "lucide-react";
+import { saveNote, sortNoteLines } from "@/actions/notes";
 import { redirectIfLocked } from "@/lib/lock/client";
 import type { NoteFull } from "@/lib/notes/types";
 import type { DocNode } from "@/lib/notes/text";
+import { buildSortedDoc, splitNote } from "@/lib/notes/sortLines";
 
 const SAVE_DELAY_MS = 700;
 /** Etter så mange mislykkede forsøk på rad foreslår vi å laste siden på nytt (f.eks. etter en ny versjon av appen). */
@@ -65,6 +66,9 @@ export function NoteEditor({ note, onSaved, onReload, readOnly }: Props) {
   const failures = useRef(0);
   // Siste feilmelding fra lagringen, vist i det gule feltet så feilen kan meldes videre.
   const [lastError, setLastError] = useState<string | null>(null);
+  // Sortering etter kategori (Claude): pågår, og ev. beskjed når den ikke gikk.
+  const [sorting, setSorting] = useState(false);
+  const [sortMessage, setSortMessage] = useState<string | null>(null);
   // flush planlegger seg selv på nytt (mer tekst under lagring, eller ny prøve etter nettfeil), via en ref.
   const flushRef = useRef<() => Promise<void>>(async () => {});
 
@@ -184,6 +188,38 @@ export function NoteEditor({ note, onSaved, onReload, readOnly }: Props) {
 
   if (!editor) return <div className="min-h-[50vh] animate-pulse rounded-3xl bg-card" />;
 
+  /**
+   * Sorterer linjene etter kategori: Claude velger kategoriene, og notatet settes sammen igjen med én overskrift
+   * per kategori (tittelen blir stående øverst). Det er en vanlig endring, så den lagres og kan angres.
+   */
+  async function sortByCategory() {
+    if (!editor || sorting) return;
+    setSortMessage(null);
+    const before = JSON.stringify(editor.getJSON());
+    const split = splitNote(JSON.parse(before) as DocNode);
+    if (split.lines.length < 2) {
+      setSortMessage("Notatet må ha minst to linjer under tittelen for å sorteres.");
+      return;
+    }
+    setSorting(true);
+    try {
+      const res = await sortNoteLines({ title: split.titleText, lines: split.lines.map((l) => l.text) });
+      if (!res.ok || !res.groups) {
+        setSortMessage(res.message ?? "Fikk ikke sortert notatet.");
+        return;
+      }
+      if (JSON.stringify(editor.getJSON()) !== before) {
+        setSortMessage("Notatet ble endret mens det ble sortert. Trykk på nytt for å sortere.");
+        return;
+      }
+      editor.chain().setContent(buildSortedDoc(split, res.groups) as object).run();
+    } catch {
+      if (!(await redirectIfLocked())) setSortMessage("Mistet forbindelsen. Prøv igjen.");
+    } finally {
+      setSorting(false);
+    }
+  }
+
   const tools = [
     { label: "Sjekkliste", icon: CheckSquare, on: active?.task, run: () => editor.chain().focus().toggleTaskList().run() },
     { label: "Punktliste", icon: List, on: active?.bullet, run: () => editor.chain().focus().toggleBulletList().run() },
@@ -253,6 +289,19 @@ export function NoteEditor({ note, onSaved, onReload, readOnly }: Props) {
           >
             <Redo2 size={20} aria-hidden />
           </button>
+          <span className="mx-1 h-6 w-px bg-line" />
+          <button
+            type="button"
+            aria-label="Sorter etter kategori"
+            title="Sorter linjene etter kategori"
+            disabled={sorting}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => void sortByCategory()}
+            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-ink hover:bg-card disabled:opacity-60"
+          >
+            {sorting ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Shapes size={20} aria-hidden />}
+            <span className="hidden text-sm font-semibold sm:inline">{sorting ? "Sorterer …" : "Sorter"}</span>
+          </button>
           <span className="ml-auto shrink-0 whitespace-nowrap pr-2 text-xs font-bold text-ink-light" aria-live="polite">
             {state === "saving" || state === "dirty"
               ? "Lagrer …"
@@ -263,6 +312,12 @@ export function NoteEditor({ note, onSaved, onReload, readOnly }: Props) {
                   : ""}
           </span>
         </div>
+      )}
+
+      {sortMessage && (
+        <p className="rounded-2xl bg-sun p-3 text-sm font-semibold" role="status">
+          {sortMessage}
+        </p>
       )}
 
       <EditorContent editor={editor} className="rounded-3xl bg-card p-5 shadow-[0_2px_12px_rgba(120,90,60,0.08)]" />

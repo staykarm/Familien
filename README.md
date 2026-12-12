@@ -164,6 +164,7 @@ Appen bruker Odas offisielle MCP-server (`https://oda.com/mcp`) med Odas egen in
 ## Notater
 - Fungerer som iOS Notater. Første linje blir tittel, og notatet lagres automatisk mens man skriver. Det har sjekklister, punktlister, nummererte lister, overskrift, fet og kursiv tekst, og angre/gjør om.
 - Notater kan festes øverst og høre til én person (eller Felles). De gjenfinnes med søk og filter per person.
+- «Sorter» lar Claude sortere linjene i et notat etter kategori, med en overskrift per kategori. Tittelen blir stående, og det kan angres.
 - «Nylig slettet» beholder notater i 30 dager, og de kan gjenopprettes.
 - Innholdet lagres som Tiptap-JSON i `notes.content`, med ren tekst i `plain_text` for søk og forhåndsvisning.
 - Hvis to skjermer skriver i samme notat samtidig, avsløres det av `version`. Den som taper får beskjed og kan laste inn nyeste versjon. Endringer vises live via Realtime-kanalen `familien-notater`.

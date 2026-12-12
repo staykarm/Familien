@@ -108,6 +108,7 @@ Arkitektur og faser står i README. Marius godkjenner hver fase før den startes
 ## Lagring
 - Handleliste, oppgaver og notater lagres automatisk mens man skriver, som i iOS Notater. Dialogene har ingen «Lagre»-knapp, bare «Ferdig» som lukker etter at siste endring er lagret. Bruk `useAutosave` (`components/useAutosave.ts`, logikken ligger i `lib/autosave.ts`).
 - Unntak: forslag som skal godkjennes (Les inn fil) og kalenderaktiviteter, siden de synkes til Outlook.
+- «Sorter» i verktøylinja i notater sorterer linjene etter kategori med Claude (`sortNoteLines` i `actions/notes.ts`, `categorizeNoteLines` i `lib/ai/noteCategories.ts`, `ANTHROPIC_NOTES_MODEL`). Tittelen blir stående, og hver kategori får en overskrift (`splitNote`/`buildSortedDoc` i `lib/notes/sortLines.ts`; avkrysning og innrykk i sjekklister beholdes, gamle overskrifter og tomme linjer fjernes). Endringen kan angres med Angre og lagres som vanlig.
 
 ## Sletting og «I dag»
 - Sletting spør ikke «Er du sikker?». Den skjer med en gang og kan angres i noen sekunder (`useUndo` i `components/ui/UndoToast.tsx`). Delete-handlingene returnerer det som trengs for å angre (`deleted`/`undoIds`), og det finnes en `restore…`-handling.
